@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .assemble import assemble_csv, assemble_cumulative, validate
-from .clickid import fetch_map, publish_file, tier_rows
+from .clickid import fetch_map, publish_file, sent_click_ids, tier_rows
 from .dedupe import dedupe
 from .filter import attach_hashes, filter_rows
 from .ledger import Ledger
@@ -60,11 +60,12 @@ def build(project_dir: Path, input_path: Path, settings, env: dict, now: datetim
     kept, dd = dedupe(kept, ledger)
     dropped += dd
 
-    tier_a, tier_b, withheld = tier_rows(kept, mapping, calls_by_id)
+    out = project_dir / "output"
+    tier_a, tier_b, withheld = tier_rows(kept, mapping, calls_by_id,
+                                         sent_click_ids(ledger.uploaded, out, settings))
     validate(tier_a + tier_b, now=now)
     assert all(r.msclkid for r in tier_a) and not any(r.msclkid for r in tier_b)
 
-    out = project_dir / "output"
     # Dated audit copies: only when there ARE new rows (unchanged behavior).
     if tier_a or tier_b:
         assemble_csv(tier_a, out / f"oci-clickid_{today}.csv", settings.goal_names, merge=True)

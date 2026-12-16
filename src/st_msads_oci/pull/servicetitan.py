@@ -103,7 +103,8 @@ def pull_all(client, settings, ledger, now, log=print):
             continue
         row = {"id": j["id"], "completedOn": j["completedOn"], "campaignId": j.get("campaignId"),
                "customerName": None, "email": None, "phones": [], "invoiceTotal": None,
-               "leadCallId": j.get("leadCallId"), "bookingId": j.get("bookingId"), "projectId": j.get("projectId")}
+               "leadCallId": j.get("leadCallId"), "partnerLeadCallId": j.get("partnerLeadCallId"),
+               "bookingId": j.get("bookingId"), "projectId": j.get("projectId")}
         if j.get("campaignId") in ms_ids:
             enriched += 1
             # ServiceTitan returns money fields as decimal strings

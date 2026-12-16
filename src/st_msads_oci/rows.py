@@ -62,7 +62,8 @@ def rows_from_payload(payload: dict) -> list:
         name, cat = campaign(j.get("campaignId"))
         rows.append(UploadRow(GOAL_COMPLETED_JOBS, j["id"], parse_utc(j["completedOn"]), j.get("campaignId"),
                               name, cat, j.get("customerName", ""), j.get("email"), j.get("phones") or [],
-                              lead_call_id=j.get("leadCallId"), booking_id=j.get("bookingId"),
+                              lead_call_id=j.get("leadCallId") or j.get("partnerLeadCallId"),
+                              booking_id=j.get("bookingId"),
                               value=j.get("invoiceTotal")))
     for c in payload.get("calls", []):
         if c.get("callType") != "Booked":
@@ -247,7 +248,8 @@ def project_rows_from_payload(payload, ledger, now, today, campaign_category):
                                   c.get("name", "unknown"), c.get("category", "unknown"),
                                   lead.get("customerName", ""), lead.get("email"),
                                   lead.get("phones") or [],
-                                  lead_call_id=lead.get("leadCallId"), booking_id=lead.get("bookingId"),
+                                  lead_call_id=lead.get("leadCallId") or lead.get("partnerLeadCallId"),
+                                  booking_id=lead.get("bookingId"),
                                   value=value, project_id=pid,
                                   member_job_ids=sorted(j["id"] for j in jobs)))
             pending.pop(pid, None)

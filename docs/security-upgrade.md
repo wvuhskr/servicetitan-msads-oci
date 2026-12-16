@@ -16,7 +16,7 @@ In your website template or tag manager, replace the old browser snippet with th
 
 Old anonymous capture records remain stored until expiration but are never exported by the new Worker. Do not migrate them into the trusted namespace. Existing dated click-ID exports may already contain assignments derived from those records; ignoring old capture keys alone does not remove those rows from the rolling CSV files.
 
-Before resuming imports, review those dated exports and move unverified click-ID files to a private archive outside the output directory used for cumulative rebuilding. Preserve the ledger and previous imports for reconciliation. Do not reset watermarks or automatically replay historical conversions: this correction cannot determine whether previously imported revenue was credited correctly. Previously delivered Microsoft conversions are not reversed by these changes.
+Before resuming imports, review those dated exports and move unverified click-ID files to a private archive outside the output directory used for cumulative rebuilding. Include files older than 14 days: they are no longer served, but completed jobs reuse click IDs from them. Preserve the ledger and previous imports for reconciliation. Do not reset watermarks or automatically replay historical conversions: this correction cannot determine whether previously imported revenue was credited correctly. Previously delivered Microsoft conversions are not reversed by these changes.
 
 Run a fresh build and confirm that its import files contain only the intended records before resuming the schedules. The new dated-file merge preserves earlier rows across sequential same-day runs. Keep one build process active per project directory; concurrent builds remain unsupported.
 

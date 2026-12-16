@@ -41,6 +41,8 @@ The authenticated `/map` response includes `schema_version: 2`, `ids`, `dni`, `f
 
 Identity candidates must fall within 90 days before the conversion. The engine tries email fingerprint, phone fingerprint, then the final ten phone digits. Multiple distinct eligible clicks for an identity are withheld as ambiguous; repeated evidence for the same click is acceptable. Older and future bindings do not qualify.
 
+A completed job is handled first by its own link in ServiceTitan: if the call or booking that created it was already sent with a click ID, and happened within the 90 days before the job was completed, the job reuses that click ID. This settles cases the identity rules above would withhold as ambiguous.
+
 Existing tracked-call and submission-time fallbacks remain available under the engine's eligibility rules. They now receive only authenticated capture events. A matching failure can still use the hashed-contact import tier when valid contact data exists. See [normalization.md](normalization.md) for supported inputs.
 
 ## Abuse controls

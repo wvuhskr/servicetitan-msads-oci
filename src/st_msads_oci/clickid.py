@@ -1,4 +1,5 @@
 """Join ServiceTitan conversion rows to captured msclkids via the Worker's KV export."""
+import csv
 import json
 import ssl
 import urllib.request
@@ -8,8 +9,9 @@ from pathlib import Path
 
 import certifi
 
+from .assemble import format_time
 from .normalize import last10
-from .rows import GOAL_BOOKED_JOB, GOAL_BOOKED_JOB_CALL, Dropped, parse_utc
+from .rows import GOAL_BOOKED_JOB, GOAL_BOOKED_JOB_CALL, GOAL_COMPLETED_JOBS, Dropped, parse_utc
 
 # ponytail: window is NOT the binding constraint on call-tier joins for ordinary rows — the
 # identity gate in find_msclkid() is. Any row carrying an email or phone hash short-circuits to
@@ -28,6 +30,7 @@ from .rows import GOAL_BOOKED_JOB, GOAL_BOOKED_JOB_CALL, Dropped, parse_utc
 # calls) also bypass the gate for the same reason; POOL_WINDOW_H binds their tier A too.
 POOL_WINDOW_H = 2   # tuned 2026-07-30: live /map showed median DNI re-bind 133m; 72h made every call pool_ambiguous
 PROXIMITY_S = 120
+CLICK_WINDOW = timedelta(days=90)
 
 
 def fetch_map(base_url, bearer, timeout=30):
@@ -93,7 +96,7 @@ def find_msclkid(row, mapping, calls_by_id):
         candidates = set()
         for binding in bindings:
             captured = parse_utc(binding["ts"])
-            if captured <= row.ts <= captured + timedelta(days=90):
+            if captured <= row.ts <= captured + CLICK_WINDOW:
                 candidates.add(binding["m"])
         if len(candidates) > 1:
             return None, None, "identity_ambiguous"
@@ -137,12 +140,54 @@ def find_msclkid(row, mapping, calls_by_id):
     return None, None, "no_session_captured"
 
 
-def tier_rows(rows, mapping, calls_by_id):
-    """Partition into (tier_a, tier_b, withheld). Tier A gets .msclkid/.click_source set."""
+def sent_click_ids(uploaded, dated_dir, settings):
+    """{(goal, st_id): (msclkid, ts)} for every row already sent with a click ID.
+
+    The ledger only records THAT a row had one; the dated click-ID files hold the value. Worker
+    bindings expire (40 days for tracked numbers), these files don't, so a job completed weeks
+    after its call still finds its click. Conflicting IDs for one conversion fail closed."""
+    by_line = {}
+    for p in Path(dated_dir).glob("oci-clickid_*.csv"):
+        with p.open(newline="", encoding="utf-8") as f:
+            for rec in csv.reader(f):
+                goal = settings.goal_key(rec[1]) if len(rec) >= 7 and rec[0] else None
+                if goal:
+                    by_line.setdefault((goal, rec[2], rec[5], rec[6]), set()).add(rec[0])
+    out = {}
+    for e in uploaded:
+        ts = parse_utc(e["ts"])
+        ids = by_line.get((e["goal"], format_time(ts), e.get("email_hash") or "",
+                           e.get("phone_hash") or ""), ())
+        if len(ids) == 1 and e.get("st_id") is not None:
+            out[(e["goal"], e["st_id"])] = (next(iter(ids)), ts)
+    return out
+
+
+def _lead_click(row, sent):
+    """Click ID already matched to the call or booking that created this completed job."""
+    for key in ((GOAL_BOOKED_JOB_CALL, row.lead_call_id), (GOAL_BOOKED_JOB, row.booking_id)):
+        m, ts = sent.get(key, (None, None))
+        if m and ts <= row.ts <= ts + CLICK_WINDOW:
+            return m
+    return None
+
+
+def tier_rows(rows, mapping, calls_by_id, sent=None):
+    """Partition into (tier_a, tier_b, withheld). Tier A gets .msclkid/.click_source set.
+
+    A completed job first takes the click ID of its own lead call or booking: ServiceTitan links
+    them by id, so it is exact, and without it the job would usually go out as contact info only.
+    Completed jobs go last so a call matched in this same run counts too."""
+    sent = dict(sent or {})
     tier_a, tier_b, withheld = [], [], []
-    for r in rows:
-        m, source, reason = find_msclkid(r, mapping, calls_by_id)
+    for r in sorted(rows, key=lambda r: r.goal == GOAL_COMPLETED_JOBS):
+        m = _lead_click(r, sent) if r.goal == GOAL_COMPLETED_JOBS else None
         if m:
+            source, reason = "lead", None
+        else:
+            m, source, reason = find_msclkid(r, mapping, calls_by_id)
+        if m:
+            sent[(r.goal, r.st_id)] = (m, r.ts)
             r.msclkid = m
             r.click_source = source
             tier_a.append(r)

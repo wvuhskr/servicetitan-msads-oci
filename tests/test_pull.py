@@ -43,7 +43,7 @@ def routes():
              "leadCallId": None, "bookingId": 11, "projectId": None},
             {"id": 21, "completedOn": None, "campaignId": 1, "customerId": 77},
             {"id": 22, "completedOn": "2026-07-02T16:00:00Z", "campaignId": 2, "customerId": 88,
-             "leadCallId": 9, "bookingId": None, "projectId": 3}]},
+             "leadCallId": None, "partnerLeadCallId": 9, "bookingId": None, "projectId": 3}]},
         "/accounting/v2/tenant/{tenant}/invoices": lambda p: {"data": [{"total": "500.00"}, {"total": "250.25"}, {"total": None}]} if p.get("jobId") == 20 else {"data": []},
         "/crm/v2/tenant/{tenant}/customers/77/contacts": {"data": [{"type": "Email", "value": "s@example.com"},
                                                                    {"type": "MobilePhone", "value": "555-555-0102"}]},
@@ -81,6 +81,7 @@ def test_pull_all_shapes_and_enrichment_scope():
     assert set(j) == {20, 22}                                          # uncompleted job 21 skipped
     assert j[20]["invoiceTotal"] == 750.25 and j[20]["email"] == "s@example.com" and j[20]["bookingId"] == 11
     assert j[22]["invoiceTotal"] is None and j[22]["email"] is None and j[22]["projectId"] == 3
+    assert j[22]["partnerLeadCallId"] == 9 and j[20]["partnerLeadCallId"] is None
     calls = {x["id"]: x for x in p["calls"]}
     assert set(calls) == {700, 702}                                    # only Booked
     assert calls[700]["callType"] == "Booked" and calls[700]["email"] == "c@example.com" and calls[700]["phones"] == ["5555550103"]

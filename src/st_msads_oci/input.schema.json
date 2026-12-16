@@ -25,6 +25,7 @@
       "properties": {"id": {"$ref": "#/$defs/id"}, "completedOn": {"$ref": "#/$defs/ts"}, "campaignId": {"$ref": "#/$defs/nullableId"},
         "customerName": {"$ref": "#/$defs/name"}, "email": {"$ref": "#/$defs/email"}, "phones": {"$ref": "#/$defs/phones"},
         "invoiceTotal": {"type": ["number", "null"]}, "leadCallId": {"$ref": "#/$defs/nullableId"},
+        "partnerLeadCallId": {"$ref": "#/$defs/nullableId"},
         "bookingId": {"$ref": "#/$defs/nullableId"}, "projectId": {"$ref": "#/$defs/nullableId"}}}},
     "calls": {"type": "array", "items": {"type": "object",
       "required": ["id", "receivedOn", "to", "from", "direction", "campaign"],
