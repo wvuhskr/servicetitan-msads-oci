@@ -37,6 +37,26 @@ Email and normalized phone are stored as SHA-256 fingerprints. The last ten phon
 
 The authenticated `/map` response includes `schema_version: 2`, `ids`, `dni`, `forms`, and `next_cursor`. The server returns one storage page per request. The Python client follows every continuation cursor and rejects legacy exports, missing completion markers, and repeated cursors. Old anonymous `id:`, `dni:` and `form:` keys are excluded. Do not copy them into the trusted namespace.
 
+## What to tell your website visitors
+
+Installing this on a website means the site stores data about its visitors. The site owner, not this project, is responsible for disclosing that. This section describes what the code does so you can describe it accurately; it is not legal advice, and the rules differ by country and state.
+
+What is collected:
+
+- `worker/beacon.js` sets one first-party cookie, `st_msads_oci_msclkid`, holding the Microsoft Ads click ID from the landing-page address. It lasts 90 days. It is an advertising-measurement cookie, not one the site needs in order to work.
+- The snippet reads nothing else. It does not record keystrokes, form fields, clicks, or page content, and it sends nothing over the network.
+- When your booking server reports a verified booking, the Worker stores the click ID with SHA-256 fingerprints of the customer's email and phone, plus the last ten phone digits, for up to 100 days (40 days for tracked-call sessions).
+- The engine then sends the click ID, or the hashed email and phone, with the conversion time and value to Microsoft Advertising.
+
+What that usually means for the site:
+
+- Privacy policy: say that you keep an advertising click identifier in a cookie, that you link it to booking contact details, and that you share conversion data, including hashed contact details, with Microsoft Advertising for ad measurement.
+- Cookie consent: where consent is required for non-essential cookies (for example the EU and UK), load the snippet only after the visitor agrees to advertising or measurement cookies. In a tag manager, fire the tag on your consent tool's "granted" signal rather than on every page view.
+- Opt-outs: if a visitor opts out of advertising cookies or of the sale or sharing of their data, do not set the cookie, and do not send their booking to the capture endpoint.
+- Deletion requests: capture records expire on their own after the periods above. To remove one sooner, delete its `trusted:v2:` key from the Worker's KV namespace.
+
+If you are unsure which of these apply to your business, ask a privacy lawyer before turning capture on. The engine works without capture, using the hashed-contact fallback, though that data is also shared with Microsoft and belongs in the privacy policy.
+
 ## Matching
 
 Identity candidates must fall within 90 days before the conversion. The engine tries email fingerprint, phone fingerprint, then the final ten phone digits. Multiple distinct eligible clicks for an identity are withheld as ambiguous; repeated evidence for the same click is acceptable. Older and future bindings do not qualify.

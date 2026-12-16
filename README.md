@@ -38,7 +38,7 @@ This is real setup work, not a five-minute install. Budget time for a one-time C
    pip install -e .
    ```
 2. **Terminal, inside the `worker/` folder** — deploy the Cloudflare Worker that captures click IDs and hosts the two upload files. Full steps: [`worker/README.md`](worker/README.md).
-3. **Your website's HTML, or a tag manager (e.g. Google Tag Manager)** — paste the reference snippet from [`worker/beacon.js`](worker/beacon.js), to remember the click cookie. Connect your verified booking server to the authenticated capture endpoint; the browser snippet alone does not establish customer bindings. See [`docs/capture.md`](docs/capture.md) for what it does.
+3. **Your website's HTML, or a tag manager (e.g. Google Tag Manager)** — paste the reference snippet from [`worker/beacon.js`](worker/beacon.js), to remember the click cookie. Connect your verified booking server to the authenticated capture endpoint; the browser snippet alone does not establish customer bindings. See [`docs/capture.md`](docs/capture.md) for what it does. The snippet sets an advertising cookie on your visitors' devices, so read [What to tell your website visitors](docs/capture.md#what-to-tell-your-website-visitors) before it goes live.
 4. **Terminal, in the repo root** — create your local config files from the templates, then edit both with your values (see Config reference below):
    ```bash
    cp accounts.yaml.example accounts.yaml
